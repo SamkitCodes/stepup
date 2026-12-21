@@ -1,96 +1,75 @@
-# 🏃‍♂️ Running Tracker App
+# StepUp
 
-A cross-platform React Native app to track your runs, visualize routes, monitor pace, maintain streaks, and stay motivated with daily quotes. Built using Expo, Firebase, and modern mobile development practices.
+A React Native (Expo) app for recording runs. It tracks your route live on a map with GPS, colours each stretch of the route by pace, and saves every run to a personal journal in Firebase with a route snapshot, photos and notes.
 
-## 📱 Features
+Built for CSCI 4176 (Mobile Computing) at Dalhousie University, Winter 2025.
 
-- **Run Tracking:** Records time, distance, pace, and route using GPS.
-- **Pace Zones:** Visual path segmentation with customizable pace thresholds and colors.
-- **Map & Metrics:** Live map with user location and key metrics.
-- **Photo Capture:** Take and save photos during runs (limit: 10 per run).
-- **Run Summary:** Post-run screen with stats, notes, route image, and photos.
-- **Activity Journal:** View expandable cards for all past runs.
-- **User Streaks:** Earn streaks for meeting daily distance goals.
-- **Profile Management:** Edit profile, view weekly heatmap, and check goal progress.
-- **Settings:** Toggle distance unit (km/miles), sound, and vibration.
-- **Motivational Quotes:** Fetches random quotes to keep users inspired.
-- **Firebase Integration:** Authentication, Firestore for user data and history.
+**Stack:** React Native 0.76 · Expo SDK 52 · Firebase Authentication · Cloud Firestore · react-native-maps · expo-location · expo-camera · AsyncStorage
 
-## ⚙️ Tech Stack
+## Features
 
-- **React Native + Expo**
-- **Firebase Authentication & Firestore**
-- **react-native-maps**
-- **react-native-view-shot**
-- **AsyncStorage**
-- **Expo Camera**
-- **Quotable API (via proxy)**
+- **Live run tracking.** `expo-location` streams GPS fixes. Distance is summed with the haversine formula, and movements under 3 m are ignored to filter GPS jitter. You can pause and resume a run.
+- **Pace and pace zones.** Pace (min/km or min/mi) is recalculated every 5 seconds. Each segment of the route is coloured by its pace zone, so slow and fast stretches are visible on the map.
+- **Run summary.** When you finish, the app captures an image of the route map (`react-native-view-shot`) and shows distance, duration, average and fastest pace. You can add notes before saving.
+- **Photos during a run.** Take up to 10 photos per run with the in-app camera. They are attached to the run when it is saved.
+- **Journal.** Past runs are listed as expandable cards with stats, the route image, notes and photos.
+- **Home dashboard.** A streak that goes up once on each day you meet your daily distance goal, plus total distance, fastest pace and recent runs.
+- **Profile.** Profile photo, date of birth, daily distance goal with a progress bar, and a heatmap of runs per day for the current week.
+- **Settings.** Choose km or miles and turn the finish sound and vibration on or off. Settings are stored on the device with AsyncStorage.
+- **Accounts.** Sign up and sign in with email and password (Firebase Authentication).
+- **Motivational quote** on the home screen, fetched from the ZenQuotes API.
 
-## 🚀 Getting Started
+## How it is built
 
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/yourusername/running-tracker-app.git
-cd running-tracker-app
+```
+App.js                      Stack navigator: Login, Register, main tabs, Map, Camera
+src/components/             BottomNavigator (Journal, Home, Settings, Profile tabs),
+                            MapDisplay, MetricsPanel, SummaryModal, ActivityCard, ...
+src/hooks/useRunTracker.js  GPS subscription, distance, pace, pace zones, timer
+src/screens/                One file per screen
+src/services/
+  firestoreCRUD.js          Firestore reads and writes
+  utils.js                  Haversine distance, pace formatting, pace-zone colours
+  settingsHelper.js         Reads settings from AsyncStorage
+src/config/firebaseConfig.js  Firebase app, Auth and Firestore setup
 ```
 
-### 2. Install dependencies
+### Data model (Cloud Firestore)
+
+```
+UserData/{uid}                 name, email, dob, goal (metres), streak, lastStreakDate, profilePicture
+UserData/{uid}/history/{runId} startedAt, duration (s), distance (m),
+                               averagePace, fastestPace (min/km),
+                               routeScreenshot, photos[], notes
+```
+
+## Running it locally
+
+The app uses native modules (maps, camera), so it runs in an Expo development build, not Expo Go.
+
+**You need:** Node.js 18 or newer, Xcode (for iOS) or Android Studio with an emulator or device (for Android), a Firebase project, and a Google Maps API key for Android.
 
 ```bash
+git clone https://github.com/SamkitCodes/stepup.git
+cd stepup
 npm install
 ```
 
-### 3. Set up Firebase
-
-- Create a project at [Firebase Console](https://console.firebase.google.com/).
-- Enable **Authentication** (Email/Password) and **Firestore**.
-- Add your Firebase config in `src/config/firebaseConfig.js`.
-
-### 4. Run the app
+1. **Firebase.** Create a Firebase project, turn on Email/Password sign-in and Cloud Firestore, register a web app, and put its config in `src/config/firebaseConfig.js`.
+2. **Google Maps (Android).** Copy `.env.example` to `.env` and set `GOOGLE_MAPS_API_KEY`. `app.config.js` passes it to the build, and `.env` is gitignored. Restrict the key to the Maps SDK for Android and to this app's package name and signing certificate.
+3. **Run it:**
 
 ```bash
-npx expo start
+npm run ios       # builds and runs on the iOS simulator
+npm run android   # builds and runs on an Android emulator or device
 ```
 
-Scan the QR code using Expo Go on Android/iOS.
+## Known limitations
 
-## 🗂 Project Structure
+- Photos, the route image and the profile picture are saved as file paths on the device. The run record syncs through Firestore, but the images only display on the phone that took them. Uploading them to Firebase Storage would fix this.
+- There are no automated tests yet.
 
-```
-src/
-├── components/          # Reusable UI components (MapDisplay, MetricsPanel, etc.)
-├── screens/             # Main screen files (Home, Journal, Profile, Settings, etc.)
-├── services/            # Firebase CRUD, settings helpers, utils
-├── hooks/               # Custom hooks like useRunTracker
-├── config/              # Firebase config and navigation setup
-assets/                  # Icons, images, sounds
-```
+## Roadmap
 
-## 🔒 Permissions
-
-Ensure you grant the following permissions:
-
-- Location (for tracking)
-- Camera (for capturing photos)
-- Media Library (optional, for photo access)
-
-## 🧪 Testing
-
-Manual testing is done using:
-
-- Android and iOS (via Expo Go)
-- Real-world runs with GPS and camera usage
-
-## 📝 Future Improvements
-
-- Step tracking via HealthKit/Google Fit
-- Social features and friend leaderboards
-- Cloud storage for run photos
-- Weekly/Monthly run challenges
-
-## 💬 Credits
-
-- Icons: [Ionicons](https://ionic.io/ionicons)
-- Quotes API: [ZenQuotes.io](https://zenquotes.io)
-- Map Provider: [react-native-maps](https://github.com/react-native-maps/react-native-maps)
+- Read steps and distance from Apple Health and Health Connect. The HealthKit entitlement and Health Connect permissions are configured, but the app does not read health data yet.
+- Upload run images to Firebase Storage so they sync across devices.
